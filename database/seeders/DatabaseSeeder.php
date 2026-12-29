@@ -25,7 +25,8 @@ class DatabaseSeeder extends Seeder
             TipoNaturezaSeeder::class,
             AcaoSeeder::class,
             AtividadeSeeder::class,
-            ParticipanteSeeder::class
+            ParticipanteSeeder::class,
+            PrppgiFluxoSeeder::class,
         ]);
     }
 }
