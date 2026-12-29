@@ -322,7 +322,15 @@ class AcaoController extends Controller
     public function analisar_acao($acao_id)
     {
         $acao = Acao::findOrFail($acao_id);
-        $atividades = Atividade::all()->where('acao_id', $acao_id)->sortBy('id');
+        $atividades = Atividade::with([
+            'acao',
+            'certificados',
+            'participantes.user',
+            'participantes.infoExterna',
+        ])
+            ->where('acao_id', $acao_id)
+            ->orderBy('id')
+            ->get();
         $descricoes = [
             'Avaliador(a)', 'Bolsista', 'Colaborador(a)', 'Comissão Organizadora', 'Conferencista', 'Coordenador(a)',
             'Formador(a)', 'Ministrante', 'Orientador(a)', 'Palestrante', 'Voluntário(a)', 'Participante',

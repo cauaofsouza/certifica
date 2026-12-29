@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\AcaoSubmetida;
 use App\Mail\CertificadoDisponivel;
+use App\Mail\LembreteCertificadoOrientador;
 use App\Models\Acao;
 use App\Models\Atividade;
 use App\Models\Certificado;
@@ -198,6 +199,41 @@ class CertificadoController extends Controller
         }
 
         return redirect(route('atividade.index', ['acao_id' => $atividade->acao_id]))->with(['mensagem' => 'Certificados Emitidos!']);
+    }
+
+    public function lembrete_orientadores_atividade($atividade_id)
+    {
+        $atividade = Atividade::with([
+            'acao',
+            'certificados',
+            'participantes.user',
+            'participantes.infoExterna',
+        ])->findOrFail($atividade_id);
+
+        if (Auth::user()->unidade_administrativa_id != 3 || !$atividade->acao || !$atividade->acao->usaFluxoPrppgi()) {
+            return redirect()->back()->with([
+                'error_mensage' => 'O envio de lembrete aos orientadores está disponível apenas para gestores da PRPPGI em ações com fluxo específico ativo.',
+            ]);
+        }
+
+        $emailsOrientadores = $atividade->emailsOrientadoresComCertificadoEmitido();
+
+        if ($emailsOrientadores->isEmpty()) {
+            return redirect()->back()->with([
+                'alert_mensage' => 'Não há orientadores com certificado emitido para notificar nesta atividade.',
+            ]);
+        }
+
+        foreach ($emailsOrientadores->chunk(99) as $chunk) {
+            Mail::bcc($chunk->all())->queue(new LembreteCertificadoOrientador([
+                'acao' => $atividade->acao->titulo,
+                'atividade' => $atividade->descricao,
+            ]));
+        }
+
+        return redirect()->back()->with([
+            'mensagem' => 'Lembrete enviado aos orientadores!',
+        ]);
     }
 
     public function ver_certificado($participante_id, $marca = null)

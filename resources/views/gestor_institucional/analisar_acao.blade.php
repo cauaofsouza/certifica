@@ -5,6 +5,12 @@
 @endsection
 
 @section('content')
+    @php
+        $podeEnviarLembreteOrientadores = Auth::user()->perfil_id == 3
+            && Auth::user()->unidade_administrativa_id == 3
+            && $acao->usaFluxoPrppgi();
+    @endphp
+
     <div class='container'>
         <section class="view-list-acoes">
 
@@ -91,55 +97,60 @@
                 </script>
 
                 <div class="row head-table d-flex align-items-center justify-content-center">
-                    <div class="col-4"><span class="spacing-col">Descrição</span></div>
-                    <div class="col-3"><span>Início</span></div>
-                    <div class="col-3"><span>Fim</span></div>
-                    <div class="col-2"><span>Funcionalidades</span></div>
+                    <div class="col-5"><span class="spacing-col">Descrição</span></div>
+                    <div class="col-2"><span>Início</span></div>
+                    <div class="col-2"><span>Fim</span></div>
+                    <div class="col-3 text-center"><span>Funcionalidades</span></div>
                 </div>
             </div>
 
             <div class="list container">
                 @foreach ($atividades as $atividade)
                     <div class="row linha-table d-flex align-items-center justify-content-start">
-                        <div class="col-4"><span class="spacing-col">{{ $atividade->descricao }}</span></div>
-                        <div class="col-3"><span>
+                        <div class="col-5"><span class="spacing-col">{{ $atividade->descricao }}</span></div>
+                        <div class="col-2"><span>
                                 {{ collect(explode('-', $atividade->data_inicio))->reverse()->join('/') }}</span></div>
-                        <div class="col-3">
+                        <div class="col-2">
                             <span>
                                 {{ collect(explode('-', $atividade->data_fim))->reverse()->join('/') }}
                             </span>
                         </div>
-                        <div class="col-2 ">
+                        <div class="col-3 d-flex flex-wrap align-items-center justify-content-center gap-2">
+                            <a href="{{ route('participante.index', ['atividade_id' => $atividade->id, 'solicitacao' => true]) }}">
+                                <img src="/images/atividades/participantes.svg" alt="" title="Integrantes">
+                            </a>
 
-                            <div class="col-1"></div>
-                            <div class="col-9 d-flex align-items-center justify-content-evenly">
+                            <a href="{{ route('atividade.edit', ['atividade_id' => $atividade->id]) }}">
+                                <img src="/images/acoes/listView/editar.svg" alt="" title="Editar">
+                            </a>
 
-                                <a href="{{ route('participante.index', ['atividade_id' => $atividade->id, 'solicitacao' => true]) }}">
-                                    <img src="/images/atividades/participantes.svg" alt="" title="Integrantes">
+                            <a onclick="return confirm('Você tem certeza que deseja excluir esta atividade?')" href="{{ route('atividade.delete', ['atividade_id' => $atividade->id]) }}">
+                                <img src="/images/acoes/listView/lixoIcon.svg" alt="" title="Deletar">
+                            </a>
+
+                            @if($atividade->emissao_parcial($atividade->id))
+                                <a href="{{ Route('gestor.gerar_certificados_parcial', ['atividade_id' => $atividade->id]) }}"
+                                    onclick="return confirm('Você tem certeza que deseja emitir os certificados desta atividade?')">
+                                    <img src="/images/acoes/listView/submeter.svg" alt="emitir certificados"
+                                        title="Emitir Certificados">
                                 </a>
-
-                                <a href="{{ route('atividade.edit', ['atividade_id' => $atividade->id]) }}">
-                                    <img src="/images/acoes/listView/editar.svg" alt="" title="Editar">
+                            @else
+                                <a href="{{ Route('gestor.invalidar_certificados_atividade', ['atividade_id' => $atividade->id]) }}"
+                                    onclick="return confirm('Você tem certeza que deseja invalidar os certificados desta atividade?')">
+                                    <img src="/images/acoes/listView/revogar.svg" alt="invalidar certificados"
+                                        title="Invalidar Certificados">
                                 </a>
+                            @endif
 
-                                <a onclick="return confirm('Você tem certeza que deseja excluir esta atividade?')" href="{{ route('atividade.delete', ['atividade_id' => $atividade->id]) }}">
-                                    <img src="/images/acoes/listView/lixoIcon.svg" alt="" title="Deletar">
+                            @if ($podeEnviarLembreteOrientadores && $atividade->possuiOrientadoresComCertificadoEmitido())
+                                <a href="{{ route('gestor.lembrete_orientadores_atividade', ['atividade_id' => $atividade->id]) }}"
+                                    onclick="return confirm({{ \Illuminate\Support\Js::from('Enviar lembrete aos orientadores da atividade ' . $atividade->descricao . '?') }})"
+                                    title="Enviar lembrete aos orientadores">
+                                    <img src="/images/acoes/listView/lembrete_certificado.svg"
+                                        alt="Enviar lembrete aos orientadores"
+                                        title="Enviar lembrete aos orientadores">
                                 </a>
-
-                                @if($atividade->emissao_parcial($atividade->id))
-                                    <a href="{{ Route('gestor.gerar_certificados_parcial', ['atividade_id' => $atividade->id]) }}"
-                                        onclick="return confirm('Você tem certeza que deseja emitir os certificados desta atividade?')">
-                                        <img src="/images/acoes/listView/submeter.svg" alt="emitir certificados"
-                                            title="Emitir Certificados">
-                                    </a>
-                                @else
-                                    <a href="{{ Route('gestor.invalidar_certificados_atividade', ['atividade_id' => $atividade->id]) }}"
-                                        onclick="return confirm('Você tem certeza que deseja invalidar os certificados desta atividade?')">
-                                        <img src="/images/acoes/listView/revogar.svg" alt="invalidar certificados"
-                                            title="Invalidar Certificados">
-                                    </a>
-                                @endif
-                            </div>
+                            @endif
                         </div>
                     </div>
                 @endforeach

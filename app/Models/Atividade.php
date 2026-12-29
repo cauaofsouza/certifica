@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 class Atividade extends Model
 {
@@ -124,6 +125,59 @@ class Atividade extends Model
         }
 
         return $emissao;
+    }
+
+    public function emailsOrientadoresComCertificadoEmitido(): Collection
+    {
+        $this->loadMissing([
+            'acao',
+            'certificados',
+            'participantes.user',
+            'participantes.infoExterna',
+        ]);
+
+        if (!$this->acao || !$this->acao->usaFluxoPrppgi()) {
+            return collect();
+        }
+
+        $documentosComCertificado = $this->certificados
+            ->pluck('cpf_participante')
+            ->filter(fn ($documento) => filled($documento))
+            ->map(fn ($documento) => trim((string) $documento))
+            ->flip();
+
+        if ($documentosComCertificado->isEmpty()) {
+            return collect();
+        }
+
+        return $this->participantes
+            ->map(function ($participante) use ($documentosComCertificado) {
+                $user = $participante->user;
+
+                if (!$user) {
+                    return null;
+                }
+
+                $possuiCertificadoAtivo = collect([$user->cpf, $user->passaporte])
+                    ->filter(fn ($documento) => filled($documento))
+                    ->map(fn ($documento) => trim((string) $documento))
+                    ->contains(fn ($documento) => $documentosComCertificado->has($documento));
+
+                if (!$possuiCertificadoAtivo) {
+                    return null;
+                }
+
+                return optional($participante->infoExterna)->orientador_email;
+            })
+            ->filter(fn ($email) => is_string($email) && filter_var(trim($email), FILTER_VALIDATE_EMAIL) !== false)
+            ->map(fn ($email) => trim($email))
+            ->unique(fn ($email) => mb_strtolower($email))
+            ->values();
+    }
+
+    public function possuiOrientadoresComCertificadoEmitido(): bool
+    {
+        return $this->emailsOrientadoresComCertificadoEmitido()->isNotEmpty();
     }
 
 }

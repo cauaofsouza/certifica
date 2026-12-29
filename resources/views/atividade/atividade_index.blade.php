@@ -104,8 +104,8 @@
             <div class="row head-table d-flex align-items-center justify-content-center">
                 <div class="col-2"><span class="spacing-col">Atividade / Função</span></div>
                 <div class="col-2"><span>Período</span></div>
-                <div class="col-6"><span>Integrantes</span></div>
-                <div class="col-2 text-center"><span>Funcionalidades</span></div>
+                <div class="col-5"><span>Integrantes</span></div>
+                <div class="col-3 text-center"><span>Funcionalidades</span></div>
             </div>
         </div>
 
@@ -119,11 +119,11 @@
                             collect(explode('-', $atividade->data_fim))->reverse()->join('/') }}</span>
                     </div>
 
-                    <div class="col-6 titulo-span" title="{{ $atividade->lista_nomes }}">
+                    <div class="col-5 titulo-span" title="{{ $atividade->lista_nomes }}">
                         {{ $atividade->nome_participantes }}
                     </div>
 
-                    <div class="col-2 d-flex align-items-center justify-content-center gap-2">
+                    <div class="col-3 d-flex flex-wrap align-items-center justify-content-center gap-2">
                         @if ($atividade->descricao === 'Apresentação de Trabalho')
                             <a href="{{ route('trabalho.index', ['atividade_id' => $atividade->id]) }}" title="Trabalhos">
                                 <img src="/images/acoes/listView/clipboard-check.svg" alt="">
@@ -219,6 +219,16 @@
                                     onclick="return confirm('Você tem certeza que deseja invalidar os certificados desta atividade?')">
                                     <img src="/images/acoes/listView/revogar.svg" alt="invalidar certificados"
                                         title="Invalidar Certificados">
+                                </a>
+                            @endif
+
+                            @if ($importacaoPrppgi && $atividade->possuiOrientadoresComCertificadoEmitido())
+                                <a href="{{ route('gestor.lembrete_orientadores_atividade', ['atividade_id' => $atividade->id]) }}"
+                                    onclick="return confirm({{ \Illuminate\Support\Js::from('Enviar lembrete aos orientadores da atividade ' . $atividade->descricao . '?') }})"
+                                    title="Enviar lembrete aos orientadores">
+                                    <img src="/images/acoes/listView/lembrete_certificado.svg"
+                                        alt="Enviar lembrete aos orientadores"
+                                        title="Enviar lembrete aos orientadores">
                                 </a>
                             @endif
                         @endif

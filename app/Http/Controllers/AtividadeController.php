@@ -22,7 +22,12 @@ class AtividadeController extends Controller
      */
     public function index($acao_id)
 {
-    $acao = Acao::find($acao_id);
+    $acao = Acao::with([
+        'atividades.acao',
+        'atividades.certificados',
+        'atividades.participantes.user',
+        'atividades.participantes.infoExterna',
+    ])->findOrFail($acao_id);
     $acao->get_participantes_name();
 
     $atividades = $acao->atividades->sortBy('id');
